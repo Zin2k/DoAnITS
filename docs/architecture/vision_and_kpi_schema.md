@@ -4,7 +4,7 @@
 - **Mã công việc:** `W1-05` (Tuần 1, Ngày 4–7)
 - **Phụ trách chính:** Bùi Quang Long (`src/vision/`, `data/`, `experiments/`, `src/visualization/`, `outputs/`)
 - **Phối hợp trực tiếp:** Lê Văn Trần Lộc (`src/utils/metrics.py`, `config/`), Chu Thanh Tùng (`src/traffic_flow/flow_generator.py`), Nguyễn Quang Vinh (`src/simulation/`), Đào Duy Quân (`src/controllers/`, `src/optimization/`)
-- **Trạng thái:** `PROPOSAL v1.0` — Chờ nhóm xác nhận các mục ở **Phần 6** trước khi chốt code `W2-05`, `W2-01` và `W3-04`.
+- **Trạng thái:** `PROPOSAL v1.0` — Chờ nhóm xác nhận các mục ở **Phần 7** trước khi chốt code `W2-05`, `W2-01` và `W3-04`.
 
 ---
 
@@ -147,7 +147,24 @@ Phục vụ trực tiếp cho **biểu đồ đường theo thời gian thực**
 
 ---
 
-## 6. Bảng Chốt Nhanh Với Nhóm (Sign-off Checklist cho `W1-05`)
+## 6. Kết quả thử nghiệm Prototype trên Google Colab GPU (`W1-05`)
+
+Prototype `experiments/notebooks/eda_analysis.ipynb` đã được chạy thực nghiệm trực tiếp trên **Google Colab (Tesla T4 GPU, 15 GB VRAM)** với video mẫu `data/raw/sample_intersection.mp4` (`1920×1080`, `23.98 fps`, `50s`, `1,199 frames`):
+
+- **Cấu hình chạy:** `yolov8n.pt` + `ByteTrack`, `conf=0.25`, `iou=0.45`, `imgsz=640`, `bin_size_s=10.0`.
+- **Hiệu năng suy luận:** `63.92 giây` cho `1,199 frames` (**~18.8 FPS** trên T4 GPU, đã bao gồm bước ghi video overlay).
+- **Sản phẩm đầu ra thực tế đã kiểm định pass Schema 1:**
+  - `data/processed/traffic_counts.csv` (80 dòng Dense Grid cho 5 khung 10 giây × 4 hướng × 4 loại xe).
+  - `data/processed/traffic_counts_meta.json`
+  - `outputs/charts/w1_05_yolo_preview.png` & `outputs/charts/w1_05_eda_traffic_flow.png`
+- **Thống kê đếm thực tế (`total = 13 xe`):** `S = 7` (4 car, 3 truck), `W = 5` (4 car, 1 truck), `N = 1` (1 car), `E = 0` — phản ánh đúng pha đèn thực tế trong đoạn 50s (0–30s luồng Tây–Đông đi, 30–50s luồng Nam–Bắc đi).
+- **Nhận xét kỹ thuật chuyển tiếp sang `W2-05`:**
+  1. Đã nới rộng vạch đếm hướng `E` xuống `(1530, 665)` trong `src/vision/schema.py` để phủ trọn làn đi vào bên dưới của hướng Đông.
+  2. Với phương tiện kích thước nhỏ ở xa (như xe máy trong khung 1080p), ở `W2-05` sẽ thử nghiệm `imgsz=1280` hoặc `yolov8s.pt` trên Colab GPU để tăng recall cho lớp `motorcycle`.
+
+---
+
+## 7. Bảng Chốt Nhanh Với Nhóm (Sign-off Checklist cho `W1-05`)
 
 Đề nghị các thành viên liên quan xác nhận 4 điểm sau để chốt giao diện dữ liệu giữa các module:
 

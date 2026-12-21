@@ -78,7 +78,7 @@ DEFAULT_INTERSECTION_LINES_1080P: dict[str, tuple[tuple[int, int], tuple[int, in
     "N": ((450, 565), (850, 530)),
     "S": ((1150, 875), (1690, 770)),
     "W": ((410, 690), (490, 890)),
-    "E": ((1300, 515), (1490, 620)),
+    "E": ((1300, 515), (1530, 665)),
 }
 
 
@@ -176,7 +176,14 @@ def build_dense_traffic_counts(
     if bin_size_s <= 0:
         raise ValueError(f"bin_size_s must be > 0, got {bin_size_s}")
 
-    n_bins = max(1, int(math.ceil(duration_s / bin_size_s)))
+    # Avoid spurious tiny trailing bin from 23.976fps rounding (e.g., 50.008s -> 50.0s)
+    rem = duration_s % bin_size_s
+    if duration_s > bin_size_s and 0 < rem < min(0.5, 0.05 * bin_size_s):
+        effective_duration_s = duration_s - rem
+    else:
+        effective_duration_s = duration_s
+
+    n_bins = max(1, int(math.ceil(effective_duration_s / bin_size_s)))
     counts: dict[tuple[int, str, str], int] = {}
 
     valid_dirs = set(directions)
@@ -201,7 +208,7 @@ def build_dense_traffic_counts(
 
     for bin_idx in range(n_bins):
         start_s = round(bin_idx * bin_size_s, 3)
-        end_s = round(min((bin_idx + 1) * bin_size_s, duration_s), 3)
+        end_s = round(min((bin_idx + 1) * bin_size_s, effective_duration_s), 3)
         width_s = end_s - start_s
         if width_s <= 0:
             continue

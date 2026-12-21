@@ -1,0 +1,72 @@
+{
+  "filename": "sample_intersection.mp4",
+  "width": 1920,
+  "height": 1080,
+  "fps": 23.976,
+  "frame_count": 1199,
+  "model_name": "yolov8n.pt",
+  "conf": 0.25,
+  "iou": 0.45,
+  "imgsz": 640,
+  "tracker": "bytetrack.yaml",
+  "device": "0",
+  "processed_frames": 1199,
+  "processing_time_s": 63.92,
+  "inference_fps": 18.76,
+  "source_video": "sample_intersection.mp4",
+  "duration_s": 50.008291666666665,
+  "bin_size_s": 10.0,
+  "total_counted_vehicles": 13,
+  "counts_by_direction": {
+    "E": 0,
+    "N": 1,
+    "S": 7,
+    "W": 5
+  },
+  "lines": {
+    "N": [
+      [
+        450,
+        565
+      ],
+      [
+        850,
+        530
+      ]
+    ],
+    "S": [
+      [
+        1150,
+        875
+      ],
+      [
+        1690,
+        770
+      ]
+    ],
+    "W": [
+      [
+        410,
+        690
+      ],
+      [
+        490,
+        890
+      ]
+    ],
+    "E": [
+      [
+        1300,
+        515
+      ],
+      [
+        1490,
+        620
+      ]
+    ]
+  },
+  "intersection_center": [
+    1000.0,
+    680.0
+  ]
+}
