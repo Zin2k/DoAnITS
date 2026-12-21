@@ -246,10 +246,13 @@ class BaseController(ABC):
         """Lớp con cài đặt logic chọn pha xanh tiếp theo (giữ pha hiện tại
         hoặc trả về green_phase_id khác)."""
 
-    def get_metrics_snapshot(self) -> dict[str, int | float]:
-        """Trả về thống kê nội bộ của controller khớp với benchmark_summary.csv (W1-05):
+    def get_metrics_snapshot(self) -> dict[str, int | float | dict[int, float]]:
+        """Trả về thống kê nội bộ của controller khớp với benchmark_summary.csv (W1-05)
+        và góp ý trên PR #1:
         - 'phase_switches' (int): tổng số lần chuyển pha xanh
-        - 'avg_green_duration_s' (float): thời lượng pha xanh trung bình (giây)
+        - 'avg_green_duration_s' (float): thời lượng pha xanh trung bình toàn cục (giây)
+        - 'avg_green_duration_by_phase' (dict[int, float]): thời lượng xanh trung bình từng pha (giây)
+        - 'total_green_time_by_phase' (dict[int, float]): tổng thời gian xanh đã cấp cho từng pha (giây)
         - 'starvation_guard_triggers' (int): số lần kích hoạt luật chống bỏ đói pha
         """
 ```
@@ -361,4 +364,4 @@ Các nhóm test case bắt buộc phải đạt **100% pass** trước khi tích
 | 2 | `StateExtractor` (`W2-03`) có cung cấp đủ các trường bắt buộc trong `TrafficState` (và có thể thêm `lane_arrivals` cho Webster) không? | **Nguyễn Quang Vinh** | Dùng `@dataclass TrafficState` như Mục 4.1 | Chờ xác nhận |
 | 3 | Nút giao 4 hướng (`W1-03`) dùng **4 pha xanh** (tách rẽ trái) hay **2 pha xanh**, có pha `All-Red` không, và quy ước đặt tên `tls_id` / làn như thế nào? | **Chu Thanh Tùng** | Khuyến nghị 4 pha xanh (0/2/4/6) + vàng (1/3/5/7), nạp qua YAML | Chờ xác nhận |
 | 4 | Cấu trúc khóa trong `config/controller_config.yaml` (Mục 4.4) có khớp với `config_loader.py` (`W1-02`) không? | **Lê Văn Trần Lộc** | Dùng YAML lồng nhau theo Mục 4.4 | Chờ xác nhận |
-| 5 | 4 KPI chuẩn (`avg_waiting_time_s`, `avg_queue_length_veh`, `avg_travel_time_s`, `throughput_veh_per_h`), `objective_score` và 3 trường `get_metrics_snapshot()` (`phase_switches`, `avg_green_duration_s`, `starvation_guard_triggers`) có khớp với `W1-05` / `W3-04` không? | **Bùi Quang Long** | Đã khớp 100% với `docs/architecture/vision_and_kpi_schema.md` (`W1-05`) | Đã đồng bộ (W1-05) |
+| 5 | 4 KPI chuẩn (`avg_waiting_time_s`, `avg_queue_length_veh`, `avg_travel_time_s`, `throughput_veh_per_h`), `objective_score` và các trường `get_metrics_snapshot()` (`phase_switches`, `avg_green_duration_s`, `avg_green_duration_by_phase`, `total_green_time_by_phase`, `starvation_guard_triggers`) có khớp với `W1-05` / `W3-04` không? | **Bùi Quang Long** | Đã xác nhận OK trên PR #1 & đồng bộ 100% với `docs/architecture/vision_and_kpi_schema.md` (`W1-05`) | Đã xác nhận (PR #1 & W1-05) |
