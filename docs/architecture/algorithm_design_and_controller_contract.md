@@ -167,7 +167,14 @@ Dựa trên Varaiya (2013), thuật toán tối đa hóa khả năng giải tỏ
 
 $$J(\theta) = w_{\text{wait}} \cdot \frac{\overline{T}_{\text{wait}}(\theta)}{T_{\text{wait}}^{\text{ref}}} + w_{\text{queue}} \cdot \frac{\overline{Q}(\theta)}{Q^{\text{ref}}} + w_{\text{travel}} \cdot \frac{\overline{T}_{\text{travel}}(\theta)}{T_{\text{travel}}^{\text{ref}}} - w_{\text{tp}} \cdot \frac{\text{TP}(\theta)}{\text{TP}^{\text{ref}}}$$
 
-Trong đó các đại lượng có chỉ số $^{\text{ref}}$ là giá trị của **Fixed-Time Baseline** trên cùng kịch bản và tập seed tinh chỉnh, giúp 4 chỉ số khác đơn vị (`s`, `xe`, `xe/giờ`) được đưa về cùng thang đo không thứ nguyên trước khi lấy tổng trọng số ($w_{\text{wait}} + w_{\text{queue}} + w_{\text{travel}} + w_{\text{tp}} = 1.0$).
+Trong đó các đại lượng có chỉ số $^{\text{ref}}$ là giá trị của **Fixed-Time Baseline** trên cùng kịch bản và tập seed tinh chỉnh, giúp 4 chỉ số khác đơn vị (`s/veh`, `veh`, `s/veh`, `veh/h`) được đưa về cùng thang đo không thứ nguyên trước khi lấy tổng trọng số ($w_{\text{wait}} + w_{\text{queue}} + w_{\text{travel}} + w_{\text{tp}} = 1.0$).
+
+**Ánh xạ khớp trực tiếp với Schema `data/results/benchmark_summary.csv` (`W1-05` của Bùi Quang Long):**
+- $\overline{T}_{\text{wait}} \leftrightarrow$ `avg_waiting_time_s` (`s/veh`)
+- $\overline{Q} \leftrightarrow$ `avg_queue_length_veh` (`veh`)
+- $\overline{T}_{\text{travel}} \leftrightarrow$ `avg_travel_time_s` (`s/veh`)
+- $\text{TP} \leftrightarrow$ `throughput_veh_per_h` (`veh/h`)
+- Giá trị đầu ra $J(\theta) \leftrightarrow$ `objective_score` (`float`, có thể âm khi thông lượng cải thiện vượt trội so với baseline)
 
 ---
 
@@ -239,9 +246,12 @@ class BaseController(ABC):
         """Lớp con cài đặt logic chọn pha xanh tiếp theo (giữ pha hiện tại
         hoặc trả về green_phase_id khác)."""
 
-    def get_metrics_snapshot(self) -> dict:
-        """Trả về thống kê nội bộ của controller (số lần chuyển pha,
-        thời lượng xanh trung bình từng pha) cho logger/benchmark."""
+    def get_metrics_snapshot(self) -> dict[str, int | float]:
+        """Trả về thống kê nội bộ của controller khớp với benchmark_summary.csv (W1-05):
+        - 'phase_switches' (int): tổng số lần chuyển pha xanh
+        - 'avg_green_duration_s' (float): thời lượng pha xanh trung bình (giây)
+        - 'starvation_guard_triggers' (int): số lần kích hoạt luật chống bỏ đói pha
+        """
 ```
 
 > **Điểm mạnh của mẫu thiết kế Template Method này:** Toàn bộ logic an toàn (`min_green`, `max_green`, chuyển qua `yellow_time`, `all_red_time`, chống bỏ đói pha) được viết **một lần duy nhất và kiểm thử kỹ** trong `BaseController`. Cả `FixedTimeController`, `AdaptiveController` (Webster / Max-Pressure) và bất kỳ controller mở rộng nào sau này (như RL) đều tự động đạt chuẩn an toàn pha đèn.
@@ -351,4 +361,4 @@ Các nhóm test case bắt buộc phải đạt **100% pass** trước khi tích
 | 2 | `StateExtractor` (`W2-03`) có cung cấp đủ các trường bắt buộc trong `TrafficState` (và có thể thêm `lane_arrivals` cho Webster) không? | **Nguyễn Quang Vinh** | Dùng `@dataclass TrafficState` như Mục 4.1 | Chờ xác nhận |
 | 3 | Nút giao 4 hướng (`W1-03`) dùng **4 pha xanh** (tách rẽ trái) hay **2 pha xanh**, có pha `All-Red` không, và quy ước đặt tên `tls_id` / làn như thế nào? | **Chu Thanh Tùng** | Khuyến nghị 4 pha xanh (0/2/4/6) + vàng (1/3/5/7), nạp qua YAML | Chờ xác nhận |
 | 4 | Cấu trúc khóa trong `config/controller_config.yaml` (Mục 4.4) có khớp với `config_loader.py` (`W1-02`) không? | **Lê Văn Trần Lộc** | Dùng YAML lồng nhau theo Mục 4.4 | Chờ xác nhận |
-| 5 | 4 KPI chuẩn (`avg_waiting_time`, `avg_queue_length`, `avg_travel_time`, `throughput`) và `get_metrics_snapshot()` đã đủ cho benchmark `W3-04` chưa? | **Bùi Quang Long** | Đủ 4 KPI chuẩn + log số lần chuyển pha/thời lượng xanh | Chờ xác nhận |
+| 5 | 4 KPI chuẩn (`avg_waiting_time_s`, `avg_queue_length_veh`, `avg_travel_time_s`, `throughput_veh_per_h`), `objective_score` và 3 trường `get_metrics_snapshot()` (`phase_switches`, `avg_green_duration_s`, `starvation_guard_triggers`) có khớp với `W1-05` / `W3-04` không? | **Bùi Quang Long** | Đã khớp 100% với `docs/architecture/vision_and_kpi_schema.md` (`W1-05`) | Đã đồng bộ (W1-05) |
