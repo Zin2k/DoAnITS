@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- generated on 2026-12-26T22:45:36.775956+07:00 by Eclipse SUMO netconvert 1.29.0
+<!-- generated on 2026-12-26T23:13:03.873130+07:00 by Eclipse SUMO netconvert 1.29.0
 <netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
 
     <input>
@@ -109,13 +109,17 @@
 
     <tlLogic id="J0" type="static" programID="0" offset="0">
         <phase duration="30" state="GGGrrrrrGGGrrrrr"/>
-        <phase duration="3"  state="yyyrrrrryyyrrrrr"/>
+        <phase duration="3"  state="yyyrrrrryyyrrrrr" next="8"/>
         <phase duration="15" state="rrrGrrrrrrrGrrrr"/>
-        <phase duration="3"  state="rrryrrrrrrryrrrr"/>
+        <phase duration="3"  state="rrryrrrrrrryrrrr" next="9"/>
         <phase duration="30" state="rrrrGGGrrrrrGGGr"/>
-        <phase duration="3"  state="rrrryyyrrrrryyyr"/>
+        <phase duration="3"  state="rrrryyyrrrrryyyr" next="10"/>
         <phase duration="15" state="rrrrrrrGrrrrrrrG"/>
-        <phase duration="3"  state="rrrrrrryrrrrrrry"/>
+        <phase duration="3"  state="rrrrrrryrrrrrrry" next="11"/>
+        <phase duration="1"  state="rrrrrrrrrrrrrrrr" next="2"/>
+        <phase duration="1"  state="rrrrrrrrrrrrrrrr" next="4"/>
+        <phase duration="1"  state="rrrrrrrrrrrrrrrr" next="6"/>
+        <phase duration="1"  state="rrrrrrrrrrrrrrrr" next="0"/>
     </tlLogic>
 
     <junction id="E" type="dead_end" x="400.00" y="200.00" incLanes="J2E_0 J2E_1 J2E_2" intLanes="" shape="400.00,200.00 400.00,190.40 400.00,200.00"/>
