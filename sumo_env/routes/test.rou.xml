@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+<vType id="motorcycle" vClass="motorcycle" length="2"/>
+<vType id="car" vClass="passenger" length="4.5"/>
+<vType id="bus" vClass="bus" length="12"/>
+<vType id="truck" vClass="truck" length="8"/>
+<flow id="f_NW" type="motorcycle" from="N2J" to="J2W" begin="0" end="600" period="30" departLane="best" departSpeed="max"/>
+<flow id="f_NS" type="car" from="N2J" to="J2S" begin="0" end="600" period="10" departLane="best" departSpeed="max"/>
+<flow id="f_NE" type="motorcycle" from="N2J" to="J2E" begin="0" end="600" period="24" departLane="best" departSpeed="max"/>
+<flow id="f_EN" type="bus" from="E2J" to="J2N" begin="0" end="600" period="30" departLane="best" departSpeed="max"/>
+<flow id="f_EW" type="motorcycle" from="E2J" to="J2W" begin="0" end="600" period="10" departLane="best" departSpeed="max"/>
+<flow id="f_ES" type="car" from="E2J" to="J2S" begin="0" end="600" period="24" departLane="best" departSpeed="max"/>
+<flow id="f_SE" type="motorcycle" from="S2J" to="J2E" begin="0" end="600" period="30" departLane="best" departSpeed="max"/>
+<flow id="f_SN" type="truck" from="S2J" to="J2N" begin="0" end="600" period="10" departLane="best" departSpeed="max"/>
+<flow id="f_SW" type="motorcycle" from="S2J" to="J2W" begin="0" end="600" period="24" departLane="best" departSpeed="max"/>
+<flow id="f_WS" type="car" from="W2J" to="J2S" begin="0" end="600" period="30" departLane="best" departSpeed="max"/>
+<flow id="f_WE" type="motorcycle" from="W2J" to="J2E" begin="0" end="600" period="10" departLane="best" departSpeed="max"/>
+<flow id="f_WN" type="bus" from="W2J" to="J2N" begin="0" end="600" period="24" departLane="best" departSpeed="max"/>
+</routes>

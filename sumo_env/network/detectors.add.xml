@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<additional>
+<laneAreaDetector id="e2_N2J_0" lane="N2J_0" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_N2J_0" lane="N2J_0" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_N2J_1" lane="N2J_1" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_N2J_1" lane="N2J_1" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_N2J_2" lane="N2J_2" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_N2J_2" lane="N2J_2" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_E2J_0" lane="E2J_0" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_E2J_0" lane="E2J_0" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_E2J_1" lane="E2J_1" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_E2J_1" lane="E2J_1" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_E2J_2" lane="E2J_2" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_E2J_2" lane="E2J_2" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_S2J_0" lane="S2J_0" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_S2J_0" lane="S2J_0" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_S2J_1" lane="S2J_1" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_S2J_1" lane="S2J_1" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_S2J_2" lane="S2J_2" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_S2J_2" lane="S2J_2" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_W2J_0" lane="W2J_0" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_W2J_0" lane="W2J_0" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_W2J_1" lane="W2J_1" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_W2J_1" lane="W2J_1" pos="10" period="60" file="NUL" friendlyPos="true"/>
+<laneAreaDetector id="e2_W2J_2" lane="W2J_2" endPos="-0.1" length="100" period="60" file="NUL" friendlyPos="true"/>
+<inductionLoop id="e1_W2J_2" lane="W2J_2" pos="10" period="60" file="NUL" friendlyPos="true"/>
+</additional>

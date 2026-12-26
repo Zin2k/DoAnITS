@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tlLogics>
+<tlLogic id="J0" type="static" programID="0" offset="0">
+<phase duration="30" state="GGGrrrrrGGGrrrrr"/>
+<phase duration="3" state="yyyrrrrryyyrrrrr"/>
+<phase duration="15" state="rrrGrrrrrrrGrrrr"/>
+<phase duration="3" state="rrryrrrrrrryrrrr"/>
+<phase duration="30" state="rrrrGGGrrrrrGGGr"/>
+<phase duration="3" state="rrrryyyrrrrryyyr"/>
+<phase duration="15" state="rrrrrrrGrrrrrrrG"/>
+<phase duration="3" state="rrrrrrryrrrrrrry"/>
+</tlLogic>
+<connection from="N2J" to="J2W" fromLane="0" toLane="0" tl="J0" linkIndex="0"/>
+<connection from="N2J" to="J2S" fromLane="0" toLane="0" tl="J0" linkIndex="1"/>
+<connection from="N2J" to="J2S" fromLane="1" toLane="1" tl="J0" linkIndex="2"/>
+<connection from="N2J" to="J2E" fromLane="2" toLane="2" tl="J0" linkIndex="3"/>
+<connection from="E2J" to="J2N" fromLane="0" toLane="0" tl="J0" linkIndex="4"/>
+<connection from="E2J" to="J2W" fromLane="0" toLane="0" tl="J0" linkIndex="5"/>
+<connection from="E2J" to="J2W" fromLane="1" toLane="1" tl="J0" linkIndex="6"/>
+<connection from="E2J" to="J2S" fromLane="2" toLane="2" tl="J0" linkIndex="7"/>
+<connection from="S2J" to="J2E" fromLane="0" toLane="0" tl="J0" linkIndex="8"/>
+<connection from="S2J" to="J2N" fromLane="0" toLane="0" tl="J0" linkIndex="9"/>
+<connection from="S2J" to="J2N" fromLane="1" toLane="1" tl="J0" linkIndex="10"/>
+<connection from="S2J" to="J2W" fromLane="2" toLane="2" tl="J0" linkIndex="11"/>
+<connection from="W2J" to="J2S" fromLane="0" toLane="0" tl="J0" linkIndex="12"/>
+<connection from="W2J" to="J2E" fromLane="0" toLane="0" tl="J0" linkIndex="13"/>
+<connection from="W2J" to="J2E" fromLane="1" toLane="1" tl="J0" linkIndex="14"/>
+<connection from="W2J" to="J2N" fromLane="2" toLane="2" tl="J0" linkIndex="15"/>
+</tlLogics>
