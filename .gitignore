@@ -1,0 +1,16 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Model weights & temporary Office lock files
+*.pt
+~$*.xlsx
+~$*.docx
+
+# OS
+.DS_Store
+Thumbs.db

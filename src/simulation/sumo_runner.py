@@ -127,10 +127,19 @@ class SumoRunner:
         client: Any = None,
     ) -> None:
         cfg = config.get("simulation", config) if config else {}
+        paths_cfg = config.get("paths", {}) if config else {}
 
-        resolved_cfg = sumocfg_path or cfg.get("sumocfg_path")
+        resolved_cfg = (
+            sumocfg_path
+            or cfg.get("sumocfg_path")
+            or cfg.get("sumo_config")
+            or paths_cfg.get("sumo_config")
+            or paths_cfg.get("sumocfg_path")
+        )
         if not resolved_cfg:
-            raise ValueError("sumocfg_path must be provided either directly or via config['sumocfg_path'].")
+            raise ValueError(
+                "sumocfg_path must be provided directly or via config['simulation']['sumocfg_path'] / config['paths']['sumo_config']."
+            )
 
         self.sumocfg_path = Path(resolved_cfg)
         self.tls_id: str | None = tls_id if tls_id is not None else cfg.get("tls_id")

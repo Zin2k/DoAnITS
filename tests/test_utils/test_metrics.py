@@ -15,13 +15,13 @@ def test_summarize_metrics():
         {"waiting_time": 20, "queue_length": 6, "travel_time": 30, "throughput": 5},
     ])
     assert result["sample_count"] == 2
-    assert result["average_waiting_time"] == 15
-    assert result["average_queue_length"] == 5
-    assert result["average_travel_time"] == 25
-    assert result["throughput"] == 8
+    assert result["avg_waiting_time_s"] == 15.0
+    assert result["avg_queue_length_veh"] == 5.0
+    assert result["avg_travel_time_s"] == 25.0
+    assert result["throughput_veh_per_h"] == 8.0
 
 
 def test_summarize_metrics_handles_missing_values():
     result = summarize_metrics([{"waiting_time": 8}, {"waiting_time": None}])
-    assert result["average_waiting_time"] == 8
-    assert result["throughput"] == 0
+    assert result["avg_waiting_time_s"] == 8.0
+    assert result["throughput_veh_per_h"] == 0.0

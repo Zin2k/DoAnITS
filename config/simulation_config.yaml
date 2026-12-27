@@ -5,7 +5,7 @@ simulation:
   sumo_binary: "sumo"
 
 paths:
-  sumo_config: "sumo_env/configs/intersection.sumocfg"
+  sumo_config: "sumo_env/configs/sim.sumocfg"
   results_dir: "data/results"
   logs_dir: "outputs/logs"
 
