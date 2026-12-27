@@ -1,0 +1,14 @@
+simulation:
+  step_length: 1.0
+  max_steps: 3600
+  gui: false
+  sumo_binary: "sumo"
+
+paths:
+  sumo_config: "sumo_env/configs/intersection.sumocfg"
+  results_dir: "data/results"
+  logs_dir: "outputs/logs"
+
+metrics:
+  collect_interval: 1
+  waiting_time_threshold: 1.0

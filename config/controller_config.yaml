@@ -1,0 +1,16 @@
+controller:
+  default: "fixed_time"
+
+fixed_time:
+  cycle_length: 90
+  green_min: 10
+  green_max: 45
+  yellow: 3
+  all_red: 1
+
+adaptive:
+  green_min: 10
+  green_max: 50
+  yellow: 3
+  all_red: 1
+  queue_threshold: 5
