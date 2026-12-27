@@ -3,83 +3,81 @@
 - **Liên quan:** `W1-04` (`BaseController`) → `W2-02` (`FixedTimeController`), `W2-04` (`AdaptiveController` + `Optimization`), `W3-01` (Tích hợp End-to-End)
 - **Nhánh:** `feat/adaptive-controller`
 - **Người tổng hợp:** Đào Duy Quân
-- **Ngày cập nhật:** `2026-12-25`
-- **Mục đích:** Ghi rõ các điều kiện **đã đáp ứng** và **chưa đáp ứng** trên `main` (`91571d5`) để cả nhóm phối hợp gỡ chặn trước khi chạy mô phỏng SUMO thực tế.
+- **Ngày cập nhật:** `2026-12-27`
+- **Mục đích:** Theo dõi trạng thái đồng bộ hợp đồng (contract) trên toàn bộ các nhánh GitHub trước khi tích hợp chạy SUMO thực tế.
+
+> **Hướng dẫn cho AI Agent (bắt buộc sau khi `git pull`):** Trước khi sửa code hoặc thực hiện task mới, hãy đối chiếu các mục bên dưới với module của thành viên đang làm việc. **Nếu tất cả điều kiện cho module đó đã đáp ứng** thì bỏ qua và tiến hành làm. **Nếu còn điều kiện chưa đáp ứng hoặc bị lệch contract/schema/đường dẫn**, phải dừng lại và báo rõ từng mục đó cho người dùng biết trước khi code (xem thêm `AGENTS.md` ở thư mục gốc repo).
 
 ---
 
-## 1. Điều kiện ĐÃ đáp ứng (`W1-04`)
+## 1. Trạng thái các nhánh trên GitHub (cập nhật `2026-12-27`)
+
+| Nhánh | Mã CV / Phụ trách | Trạng thái trên GitHub | Đánh giá đồng bộ |
+| :--- | :--- | :--- | :--- |
+| `main` (`91571d5`) | `W1-01` (Vinh) + `W1-04` docs (Quân) | Đã merge PR #1 | Mới có `architecture.md` & `algorithm_design_and_controller_contract.md` (chưa merge nhánh Tùng, Lộc, Long, Quân) |
+| `feat/sumo-network` (`c15e0bd`) | `W1-03` (Chu Thanh Tùng) | Chưa merge vào `main` | **Đạt yêu cầu `W1-03`:** nút giao `J0`, 12 làn `N2J_0..W2J_2`, cảm biến `e1_`/`e2_`, vàng `1/3/5/7` (3s) + **All-Red `8/9/10/11` (1s)**, `sim.sumocfg` |
+| `levantranloc` (`54df531`) | `W1-02` (Lê Văn Trần Lộc) | **PR #2 OPEN** | **Đạt khung `W1-02`**, nhưng còn **2 lỗi chênh lệch nhỏ** (xem Mục 3.3) |
+| `feat/long-w1-05-vision-and-kpi-schema` (`73b8b71`) | `W1-05` (Bùi Quang Long) | Chưa merge vào `main` | **Đạt yêu cầu `W1-05`**, đã đồng bộ KPI & 5 trường `get_metrics_snapshot()` với `W1-04` |
+| `feat/adaptive-controller` | `W1-04` (Đào Duy Quân) | Đang cập nhật | **Đã nâng cấp `BaseController`** khớp `all_red_map` (`8/9/10/11`), 12 làn thật của Tùng và schema YAML PR #2 của Lộc |
+
+---
+
+## 2. Điều kiện ĐÃ đáp ứng & đã đồng bộ vào `BaseController` (`W1-04`)
 
 - **Tài liệu thiết kế & hợp đồng:** [algorithm_design_and_controller_contract.md](algorithm_design_and_controller_contract.md) đã merge vào `main` (PR #1).
-- **Lõi `BaseController` & kiểm thử offline:**
-  - `src/controllers/base_controller.py`, `src/controllers/__init__.py`
-  - `tests/test_controllers/test_base_controller.py` — **11/11 unit test offline pass**, `black --check` và `flake8` **0 lỗi**.
-  - Không import `traci`/`libsumo`, chạy độc lập với cả `TraCI` (GUI) lẫn `Libsumo` (benchmark).
-  - Hỗ trợ tương thích song song `TrafficState.from_dict()` (`elapsed_phase_time` / `phase_elapsed`, `lane_queues` fallback `queue_by_direction`) và `decide()` theo `architecture.md` §5.4.
-- **Đồng bộ KPI & snapshot với Bùi Quang Long (`W1-05`):**
-  - 4 cột KPI có đơn vị: `avg_waiting_time_s`, `avg_queue_length_veh`, `avg_travel_time_s`, `throughput_veh_per_h` và đầu ra `objective_score`.
-  - 5 trường `BaseController.get_metrics_snapshot()`: `phase_switches`, `avg_green_duration_s`, `avg_green_duration_by_phase`, `total_green_time_by_phase`, `starvation_guard_triggers`.
+- **Đồng bộ với `W1-03` (`feat/sumo-network` — Chu Thanh Tùng):**
+  - Mặc định `tls_id="J0"`, `green_phases=(0, 2, 4, 6)`, `yellow_map={0: 1, 2: 3, 4: 5, 6: 7}`, **`all_red_map={0: 8, 2: 9, 4: 10, 6: 11}`**.
+  - Mặc định đúng 12 làn vào (`N2J_0..W2J_2`) và 12 làn ra (`J2N_0..J2W_2`) theo `intersection.con.xml` & `intersection.edg.xml`.
+  - FSM hỗ trợ chuyển pha `GREEN -> YELLOW (3s) -> ALL_RED (1s) -> GREEN` theo đúng từng pha `8/9/10/11` (không dùng chung 1 pha All-Red duy nhất).
+- **Đồng bộ với `W1-02` (`levantranloc` PR #2 — Lê Văn Trần Lộc):**
+  - `BaseController` đọc được trực tiếp cấu trúc `config/controller_config.yaml` của Lộc (`controller.default`, top-level `fixed_time:` / `adaptive:`, các alias `green_min`, `green_max`, `yellow`, `all_red`) song song với schema lồng `controller.safety.*` của `W1-04`.
+- **Đồng bộ với `W1-05` (`feat/long-w1-05-vision-and-kpi-schema` — Bùi Quang Long):**
+  - 4 KPI có đơn vị (`avg_waiting_time_s`, `avg_queue_length_veh`, `avg_travel_time_s`, `throughput_veh_per_h`, `objective_score`) và 5 trường `get_metrics_snapshot()` (`phase_switches`, `avg_green_duration_s`, `avg_green_duration_by_phase`, `total_green_time_by_phase`, `starvation_guard_triggers`).
+- **Tương thích `W1-01` (`architecture.md` — Nguyễn Quang Vinh):**
+  - Hỗ trợ song song `TrafficState.from_dict()` (`elapsed_phase_time` / `phase_elapsed`, `lane_queues` fallback `queue_by_direction`) và `decide()` (§5.4).
+- **Kiểm thử offline:** `pytest tests/test_controllers/test_base_controller.py`, `black --check`, `flake8` đều pass sạch.
 
 ---
 
-## 2. Các điều kiện CHƯA đáp ứng được (chặn chạy SUMO thực & tích hợp Tuần 2–3)
+## 3. Các điều kiện CHƯA đáp ứng (còn chặn tích hợp SUMO thực)
 
-### Bảng tổng quan
+### 3.1. Thiếu module mô phỏng & merge `main` (Nguyễn Quang Vinh — `W1-06`, `W2-03`)
+- Chưa có `src/simulation/sumo_runner.py`, `src/simulation/state_extractor.py`, `src/simulation/env_wrapper.py`.
+- Chưa merge các nhánh Tuần 1 (`feat/sumo-network`, `feat/long-w1-05-vision-and-kpi-schema`, `levantranloc` PR #2, `feat/adaptive-controller`) vào `main`.
+- Chưa chốt chính thức 3 điểm chênh lệch trong `architecture.md`:
+  1. `StateExtractor` cung cấp `lane_queues` tách theo từng làn (và ưu tiên thêm `lane_arrivals` cho Webster, `outgoing_lane_queues` cho Max-Pressure).
+  2. Chốt chữ ký gọi chính thức (`select_action(state)` hay `decide(state_dict)`).
+  3. Chốt nơi quản lý pha vàng 3s + All-Red 1s (`manage_yellow_internally: true` ở `BaseController` hay `false` ở `SumoRunner`).
 
-| # | Mã CV | Phụ trách | File / Artifact còn thiếu trên `main` | Mức ảnh hưởng tới `src/controllers/` & `src/optimization/` |
-| :-: | :--- | :--- | :--- | :--- |
-| 1 | `W1-03` | Chu Thanh Tùng | `sumo_env/network/intersection.net.xml`, `.tll.xml`, `sumo_env/configs/sim.sumocfg` | Chưa có `tls_id`, chỉ số pha thực và danh sách ID làn vào/ra thực tế |
-| 2 | `W1-02` | Lê Văn Trần Lộc | `config/controller_config.yaml`, `config/simulation_config.yaml`, `src/utils/config_loader.py` | Chưa kiểm thử nạp cấu hình thực từ file YAML |
-| 3 | `W1-06`, `W2-03` | Nguyễn Quang Vinh | `src/simulation/sumo_runner.py`, `src/simulation/state_extractor.py`, `src/simulation/env_wrapper.py` | Chưa có vòng lặp TraCI và nguồn dữ liệu trạng thái real-time |
-| 4 | `W1-01` vs `W1-04` | Nguyễn Quang Vinh & Chu Thanh Tùng | Chưa chốt thống nhất 3 điểm chênh lệch giữa `architecture.md` và `W1-04` | Rủi ro lệch giao diện khi ghép nối End-to-End (`W3-01`) |
-| 5 | `W2-01` | Chu Thanh Tùng | `sumo_env/routes/*.rou.xml` (4+ kịch bản) | Chưa có luồng xe để chạy thử `FixedTimeController` (`W2-02`) và `AdaptiveController` (`W2-04`) |
-| 6 | `W2-02`, `W2-04` | Đào Duy Quân | `fixed_time_controller.py`, `adaptive_controller.py`, `webster_optimizer.py`, `max_pressure.py`, `objective.py` | Thuộc phạm vi Tuần 2 — có thể code offline trước, nghiệm thu sau khi mục 1–5 sẵn sàng |
+### 3.2. Thiếu bộ kịch bản lưu lượng (Chu Thanh Tùng — `W2-01`)
+- Nhánh `feat/sumo-network` mới có `sumo_env/routes/test.rou.xml`.
+- Chưa có `src/traffic_flow/flow_generator.py`, `src/traffic_flow/scenarios.py` và 4+ kịch bản `sumo_env/routes/*.rou.xml` (`low`, `normal`, `peak`, `asymmetric`, `video_real`).
 
-### Chi tiết 6 nhóm điều kiện chưa đáp ứng
+### 3.3. 2 điểm lệch liên nhánh cần sửa trong PR #2 (Lê Văn Trần Lộc — `W1-02`)
+1. `config/simulation_config.yaml` đang trỏ `paths.sumo_config: "sumo_env/configs/intersection.sumocfg"` → cần sửa thành **`"sumo_env/configs/sim.sumocfg"`** để khớp với `feat/sumo-network` của Tùng.
+2. `src/utils/metrics.py` đang dùng key `average_waiting_time`, `average_queue_length`, `average_travel_time` → cần thống nhất sang bộ key của Long (`W1-05`) & Quân (`W1-04`): **`avg_waiting_time_s`, `avg_queue_length_veh`, `avg_travel_time_s`, `throughput_veh_per_h`**.
 
-1. **Mạng lưới SUMO 4 hướng (`W1-03` — Chu Thanh Tùng)**
-   - Chưa có `sumo_env/network/intersection.net.xml`, `.tll.xml` và `sumo_env/configs/sim.sumocfg` trên `main`.
-   - Hiện tại các unit test của `BaseController` đang dùng ID giả lập (`tls_id="J0"`, `N2J_0`, `S2J_0`, ...). Cần mạng lưới thật để xác nhận chính xác `tls_id`, chỉ số pha xanh/vàng và ánh xạ `incoming_lanes` / `outgoing_lanes` cho từng pha.
+### 3.4. Các module thuật toán Tuần 2 (Đào Duy Quân — `W2-02`, `W2-04`)
+- Chưa triển khai: `src/controllers/fixed_time_controller.py` (`W2-02`), `src/controllers/adaptive_controller.py`, `src/optimization/webster_optimizer.py`, `src/optimization/max_pressure.py`, `src/optimization/objective.py` (`W2-04`).
+- Hiện đã đủ contract để code và test offline ngay (và chạy kiểm thử SUMO ngay khi `feat/sumo-network` merge vào `main`).
 
-2. **Cấu hình YAML & Config Loader (`W1-02` — Lê Văn Trần Lộc)**
-   - Chưa có `config/controller_config.yaml`, `config/simulation_config.yaml` và `src/utils/config_loader.py` trên `main`.
-   - Chưa thể kiểm thử end-to-end việc nạp tham số thật từ YAML (mẫu cấu trúc đề xuất đã có ở Mục 4.4 trong [algorithm_design_and_controller_contract.md](algorithm_design_and_controller_contract.md)).
-
-3. **Vòng lặp SUMO-TraCI & StateExtractor (`W1-06`, `W2-03` — Nguyễn Quang Vinh)**
-   - Chưa có `src/simulation/sumo_runner.py`, `src/simulation/state_extractor.py` và `src/simulation/env_wrapper.py`.
-   - `BaseController` đã tách khỏi `traci`/`libsumo`, nhưng cần `SumoRunner` gọi `select_action(state)` (hoặc `decide(state_dict)`) mỗi bước thời gian và thực thi `setPhase()` / `setPhaseDuration()`.
-
-4. **3 điểm chênh lệch giao diện giữa `architecture.md` (`W1-01`) và `W1-04` cần chốt chính thức**
-   - **Tách dữ liệu theo làn vs gom 4 hướng:** `architecture.md` §5.3 mới đặc tả `queue_by_direction` (`N/S/E/W`), chưa tách làn đi thẳng vs rẽ trái cho mô hình 4 pha xanh. Cần `StateExtractor` cung cấp `lane_queues` (và ưu tiên bổ sung `lane_arrivals` cho **Dynamic Webster**, `outgoing_lane_queues` cho **Max-Pressure**). *(Lưu ý: `BaseController` đã có fallback `queue_by_direction`, nhưng dùng dữ liệu gộp hướng sẽ không phân biệt được nhu cầu rẽ trái vs đi thẳng).*
-   - **Chữ ký gọi controller:** `architecture.md` §4 ghi `select_action(state_dict, current_phase, elapsed_time)`, trong khi §5.4 ghi `decide(state: dict) -> dict` (`{"action": "KEEP"|"SWITCH", "next_phase": int, "green_duration": float}`). Cần thống nhất 1 chuẩn gọi chính thức (`BaseController` hiện hỗ trợ sẵn cả hai).
-   - **Đánh số pha & trách nhiệm chèn pha vàng 3s:** `architecture.md` đánh số pha xanh `0..3`, còn cấu hình `.tll.xml` chuẩn SUMO thường đánh `0, 2, 4, 6` (xanh) và `1, 3, 5, 7` (vàng). Cần chốt rõ `BaseController` (`manage_yellow_internally: true`) hay `SumoRunner` (`manage_yellow_internally: false`) đảm nhận chèn pha vàng 3 giây.
-
-5. **Kịch bản lưu lượng `.rou.xml` (`W2-01` — Chu Thanh Tùng)**
-   - Chưa có các file `.rou.xml` cho 4+ kịch bản (`low`, `normal`, `peak`, `asymmetric`, `dynamic_flow`, `video_real`) để chạy nghiệm thu `FixedTimeController` (`W2-02`) và `AdaptiveController` (`W2-04`) trên SUMO.
-
-6. **Các module thuật toán Tuần 2 (`W2-02`, `W2-04` — Đào Duy Quân)**
-   - Chưa triển khai: `src/controllers/fixed_time_controller.py`, `src/controllers/adaptive_controller.py`, `src/optimization/webster_optimizer.py`, `src/optimization/max_pressure.py`, `src/optimization/objective.py`.
-   - Có thể code và kiểm thử đơn vị **offline** trước dựa trên `BaseController`, nhưng chỉ chạy nghiệm thu tích hợp trên SUMO sau khi các mục 1–5 hoàn tất.
-
-> **Ghi chú thêm về nhánh `main`:**
-> - Nhánh `feat/long-w1-05-vision-and-kpi-schema` (`W1-05` của Bùi Quang Long) hiện chưa merge vào `main`, và tên cột `traffic_counts.csv` trong `architecture.md` §5.1 (`time_interval_start`, `time_interval_end`) đang lệch với `W1-05` (`time_bin_start_s`, `time_bin_end_s`). Cần Vinh/Long/Tùng chốt trước khi chạy pipeline Video → SUMO.
-> - Trên `main` đang có file lock tạm `docs/plans/~$KeHoach_DoAn_4Tuan.xlsx` (commit `91571d5`), nên xóa khỏi repo và thêm `~$*.xlsx` vào `.gitignore`.
+> **Ghi chú dọn dẹp `main`:** Vẫn còn file lock tạm `docs/plans/~$KeHoach_DoAn_4Tuan.xlsx` (commit `91571d5`) — nên xóa và thêm `~$*.xlsx` vào `.gitignore`.
 
 ---
 
-## 3. Checklist gỡ chặn cho nhóm
+## 4. Checklist gỡ chặn tiếp theo
 
-- [ ] **Chu Thanh Tùng (`W1-03`, `W2-01`):**
-  - [ ] Đẩy `sumo_env/network/intersection.net.xml`, `.tll.xml`, `sumo_env/configs/sim.sumocfg` lên repo.
-  - [ ] Chốt `tls_id`, chỉ số pha xanh/vàng (có `All-Red` hay không) và ánh xạ `incoming_lanes` / `outgoing_lanes`.
-  - [ ] Sinh bộ kịch bản `sumo_env/routes/*.rou.xml` (`low`, `normal`, `peak`, `asymmetric`).
-- [ ] **Lê Văn Trần Lộc (`W1-02`):**
-  - [ ] Đẩy `config/controller_config.yaml`, `config/simulation_config.yaml`, `src/utils/config_loader.py` lên repo khớp Mục 4.4 của `W1-04`.
 - [ ] **Nguyễn Quang Vinh (`W1-06`, `W2-03` & review `main`):**
-  - [ ] Xác nhận `StateExtractor` cung cấp `lane_queues` tách làn (và khả năng thêm `lane_arrivals`, `outgoing_lane_queues`).
-  - [ ] Chốt chữ ký gọi chính thức (`select_action` hay `decide`) và nơi quản lý pha vàng 3s (`manage_yellow_internally`).
+  - [ ] Merge `feat/sumo-network`, `feat/long-w1-05-vision-and-kpi-schema`, PR #2 (sau khi Lộc sửa 2 điểm), và `feat/adaptive-controller` vào `main`.
   - [ ] Đẩy `src/simulation/sumo_runner.py`, `src/simulation/state_extractor.py`, `src/simulation/env_wrapper.py`.
-  - [ ] Dọn file lock tạm `docs/plans/~$KeHoach_DoAn_4Tuan.xlsx` và thêm `~$*.xlsx` vào `.gitignore`.
-- [ ] **Đào Duy Quân (`W2-02`, `W2-04`):**
-  - [ ] Triển khai `FixedTimeController`, `WebsterOptimizer`, `MaxPressure`, `AdaptiveController`, `objective.py` + unit tests offline.
-  - [ ] Cập nhật `config/controller_config.yaml` theo đúng `tls_id`, phase ID và lane ID thật sau khi Tùng & Lộc merge.
+  - [ ] Xác nhận `lane_queues` (và `lane_arrivals` / `outgoing_lane_queues`), `select_action` vs `decide`, và `manage_yellow_internally`.
+  - [ ] Xóa file lock tạm `docs/plans/~$KeHoach_DoAn_4Tuan.xlsx`.
+- [ ] **Lê Văn Trần Lộc (PR #2 — `W1-02`, `W2-06`):**
+  - [ ] Sửa `sumo_config` trong `config/simulation_config.yaml` thành `sumo_env/configs/sim.sumocfg`.
+  - [ ] Đồng bộ tên KPI trong `src/utils/metrics.py` với `W1-05` / `W1-04`.
+  - [ ] Phối hợp viết/chạy unit test Tuần 2 (`W2-06`).
+- [ ] **Chu Thanh Tùng (`W2-01`):**
+  - [ ] Xây dựng `flow_generator.py`, `scenarios.py` và sinh 4+ bộ `.rou.xml`.
+- [ ] **Đào Duy Quân (`W2-02`, `W2-04` — Điều phối Tuần 2):**
+  - [ ] Code `src/controllers/fixed_time_controller.py` (`W2-02`) + unit tests.
+  - [ ] Code `src/optimization/webster_optimizer.py`, `max_pressure.py`, `objective.py` và `src/controllers/adaptive_controller.py` (`W2-04`) + unit tests.

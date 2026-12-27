@@ -19,6 +19,26 @@ from typing import Any, Mapping
 
 DEFAULT_GREEN_PHASES: tuple[int, ...] = (0, 2, 4, 6)
 DEFAULT_YELLOW_MAP: dict[int, int] = {0: 1, 2: 3, 4: 5, 6: 7}
+# Verified against feat/sumo-network (W1-03): sumo_env/network/intersection.tll.xml & .edg.xml
+DEFAULT_ALL_RED_MAP: dict[int, int] = {0: 8, 2: 9, 4: 10, 6: 11}
+DEFAULT_INCOMING_LANES: dict[int, tuple[str, ...]] = {
+    0: ("N2J_0", "N2J_1", "S2J_0", "S2J_1"),
+    2: ("N2J_2", "S2J_2"),
+    4: ("E2J_0", "E2J_1", "W2J_0", "W2J_1"),
+    6: ("E2J_2", "W2J_2"),
+}
+DEFAULT_OUTGOING_LANES: dict[int, tuple[str, ...]] = {
+    0: ("J2W_0", "J2S_0", "J2S_1", "J2E_0", "J2N_0", "J2N_1"),
+    2: ("J2E_2", "J2W_2"),
+    4: ("J2N_0", "J2W_0", "J2W_1", "J2S_0", "J2E_0", "J2E_1"),
+    6: ("J2S_2", "J2N_2"),
+}
+DEFAULT_PHASE_DIRECTIONS: dict[int, tuple[str, ...]] = {
+    0: ("N", "S"),
+    2: ("N", "S"),
+    4: ("E", "W"),
+    6: ("E", "W"),
+}
 
 
 class SignalState(str, Enum):
@@ -174,15 +194,46 @@ class BaseController(ABC):
     (Template Method pattern).
     """
 
-    def __init__(self, config: Mapping[str, Any]) -> None:
+    CONFIG_SECTION: str | None = None
+
+    def __init__(
+        self,
+        config: Mapping[str, Any],
+        controller_mode: str | None = None,
+    ) -> None:
         raw_cfg = dict(config)
         ctrl_cfg = (
             dict(raw_cfg["controller"])
             if isinstance(raw_cfg.get("controller"), Mapping)
-            else raw_cfg
+            else dict(raw_cfg)
         )
+        self.raw_config: dict[str, Any] = raw_cfg
         self.config: dict[str, Any] = ctrl_cfg
         self.tls_id: str = str(ctrl_cfg.get("tls_id", "J0"))
+
+        raw_mode = (
+            controller_mode
+            or self.CONFIG_SECTION
+            or ctrl_cfg.get("type")
+            or ctrl_cfg.get("default")
+        )
+        self.controller_mode: str | None = (
+            str(raw_mode) if raw_mode is not None else None
+        )
+
+        # Resolve mode-specific section from either top-level (Loc PR #2)
+        # or nested inside "controller" (W1-04 proposal).
+        if self.controller_mode and isinstance(
+            raw_cfg.get(self.controller_mode), Mapping
+        ):
+            mode_cfg = dict(raw_cfg[self.controller_mode])
+        elif self.controller_mode and isinstance(
+            ctrl_cfg.get(self.controller_mode), Mapping
+        ):
+            mode_cfg = dict(ctrl_cfg[self.controller_mode])
+        else:
+            mode_cfg = {}
+        self.mode_config: dict[str, Any] = mode_cfg
 
         safety_cfg = ctrl_cfg.get("safety") or {}
         phases_cfg = ctrl_cfg.get("phases") or {}
@@ -203,13 +254,20 @@ class BaseController(ABC):
                 safety_cfg.get("manage_yellow_internally", True)
             )
 
-        # Safety bounds
-        self.min_green: float = float(safety_cfg.get("min_green", 10.0))
-        self.max_green: float = float(safety_cfg.get("max_green", 60.0))
-        self.yellow_time: float = float(safety_cfg.get("yellow_time", 3.0))
-        self.all_red_time: float = float(safety_cfg.get("all_red_time", 0.0))
-        self.max_wait_without_green: float = float(
-            safety_cfg.get("max_wait_without_green", 120.0)
+        def _pick_safety(primary: str, alias: str, default: float) -> float:
+            if primary in safety_cfg:
+                return float(safety_cfg[primary])
+            if alias in mode_cfg:
+                return float(mode_cfg[alias])
+            return default
+
+        # Safety bounds (supports both W1-04 safety.* keys and Loc PR #2 aliases)
+        self.min_green: float = _pick_safety("min_green", "green_min", 10.0)
+        self.max_green: float = _pick_safety("max_green", "green_max", 60.0)
+        self.yellow_time: float = _pick_safety("yellow_time", "yellow", 3.0)
+        self.all_red_time: float = _pick_safety("all_red_time", "all_red", 0.0)
+        self.max_wait_without_green: float = _pick_safety(
+            "max_wait_without_green", "max_wait_without_green", 120.0
         )
 
         if self.min_green <= 0:
@@ -247,9 +305,22 @@ class BaseController(ABC):
             self.yellow_map = _normalize_int_map(raw_yellow_map)
 
         raw_all_red = phases_cfg.get("all_red_phase")
+        raw_all_red_map = phases_cfg.get("all_red_map")
         self.all_red_phase: int | None = (
             int(raw_all_red) if raw_all_red is not None else None
         )
+        if raw_all_red_map is not None:
+            self.all_red_map: dict[int, int] = _normalize_int_map(raw_all_red_map)
+        elif raw_all_red is not None:
+            self.all_red_map = {p: int(raw_all_red) for p in self.green_phases}
+        elif (
+            self.manage_yellow_internally
+            and self.all_red_time > 0
+            and self.green_phases == DEFAULT_GREEN_PHASES
+        ):
+            self.all_red_map = dict(DEFAULT_ALL_RED_MAP)
+        else:
+            self.all_red_map = {}
 
         if self.manage_yellow_internally:
             missing_yellow = [p for p in self.green_phases if p not in self.yellow_map]
@@ -264,32 +335,70 @@ class BaseController(ABC):
                     f"yellow_map values collide with green_phases: {sorted(overlap)}"
                 )
             if self.all_red_time > 0:
-                if self.all_red_phase is None:
+                missing_all_red = [
+                    p for p in self.green_phases if p not in self.all_red_map
+                ]
+                if missing_all_red:
                     raise ValueError(
-                        "phases.all_red_phase must be set when safety.all_red_time > 0."
+                        "phases.all_red_phase or phases.all_red_map must cover all "
+                        f"green phases when safety.all_red_time > 0; missing: "
+                        f"{missing_all_red}"
                     )
-                if self.all_red_phase in self.green_phases or (
-                    self.all_red_phase in yellow_ids
-                ):
+                all_red_ids = set(self.all_red_map.values())
+                ar_overlap = all_red_ids.intersection(self.green_phases) | (
+                    all_red_ids.intersection(yellow_ids)
+                )
+                if ar_overlap:
                     raise ValueError(
-                        f"all_red_phase ({self.all_red_phase}) collides with "
-                        "green or yellow phases."
+                        f"all_red_map / all_red_phase values ({sorted(ar_overlap)}) "
+                        "collide with green or yellow phases."
                     )
 
         self._yellow_to_green: dict[int, int] = {
             y: g for g, y in self.yellow_map.items() if g in self.green_phases
         }
+        all_red_values = [
+            self.all_red_map[p] for p in self.green_phases if p in self.all_red_map
+        ]
+        if all_red_values and len(set(all_red_values)) == len(all_red_values):
+            self._all_red_to_green: dict[int, int] = {
+                ar: g for g, ar in self.all_red_map.items() if g in self.green_phases
+            }
+        elif all_red_values:
+            self._all_red_to_green = {all_red_values[0]: self.green_phases[0]}
+        else:
+            self._all_red_to_green = {}
 
-        # Lane & direction mappings
-        self.incoming_lanes: dict[int, tuple[str, ...]] = _normalize_phase_str_map(
-            phases_cfg.get("incoming_lanes"), self.green_phases
-        )
-        self.outgoing_lanes: dict[int, tuple[str, ...]] = _normalize_phase_str_map(
-            phases_cfg.get("outgoing_lanes"), self.green_phases
-        )
-        self.phase_directions: dict[int, tuple[str, ...]] = _normalize_phase_str_map(
-            phases_cfg.get("phase_directions"), self.green_phases
-        )
+        # Lane & direction mappings (use verified W1-03 defaults when omitted)
+        raw_in_lanes = phases_cfg.get("incoming_lanes")
+        if raw_in_lanes is None and self.green_phases == DEFAULT_GREEN_PHASES:
+            self.incoming_lanes: dict[int, tuple[str, ...]] = dict(
+                DEFAULT_INCOMING_LANES
+            )
+        else:
+            self.incoming_lanes = _normalize_phase_str_map(
+                raw_in_lanes, self.green_phases
+            )
+
+        raw_out_lanes = phases_cfg.get("outgoing_lanes")
+        if raw_out_lanes is None and self.green_phases == DEFAULT_GREEN_PHASES:
+            self.outgoing_lanes: dict[int, tuple[str, ...]] = dict(
+                DEFAULT_OUTGOING_LANES
+            )
+        else:
+            self.outgoing_lanes = _normalize_phase_str_map(
+                raw_out_lanes, self.green_phases
+            )
+
+        raw_dirs = phases_cfg.get("phase_directions")
+        if raw_dirs is None and self.green_phases == DEFAULT_GREEN_PHASES:
+            self.phase_directions: dict[int, tuple[str, ...]] = dict(
+                DEFAULT_PHASE_DIRECTIONS
+            )
+        else:
+            self.phase_directions = _normalize_phase_str_map(
+                raw_dirs, self.green_phases
+            )
 
         # Internal FSM & metrics attributes initialized in reset()
         self._initialized: bool = False
@@ -436,6 +545,12 @@ class BaseController(ABC):
             self._pending_green_phase = self.get_next_cyclic_phase(matching_green)
             self._signal_state = SignalState.YELLOW
             self._transition_elapsed = 0.0
+        elif self.manage_yellow_internally and initial_phase in self._all_red_to_green:
+            matching_green = self._all_red_to_green[initial_phase]
+            self._active_green_phase = matching_green
+            self._pending_green_phase = self.get_next_cyclic_phase(matching_green)
+            self._signal_state = SignalState.ALL_RED
+            self._transition_elapsed = 0.0
         else:
             raise ValueError(f"Unknown initial phase: {initial_phase}")
         self._initialized = True
@@ -457,12 +572,12 @@ class BaseController(ABC):
             )
 
         if self.all_red_time > 0:
-            assert self.all_red_phase is not None
+            all_red_phase = self.all_red_map[self._active_green_phase]
             self._signal_state = SignalState.ALL_RED
             self._transition_elapsed = 0.0
             return ControlAction(
-                target_phase=self.all_red_phase,
-                should_switch=(self.all_red_phase != state.current_phase),
+                target_phase=all_red_phase,
+                should_switch=(all_red_phase != state.current_phase),
                 phase_duration_hint=self.all_red_time,
                 reason="all_red_clearance",
             )
@@ -475,10 +590,10 @@ class BaseController(ABC):
             self._time_since_last_green[phase] += dt
 
         if self._transition_elapsed < self.all_red_time:
-            assert self.all_red_phase is not None
+            all_red_phase = self.all_red_map[self._active_green_phase]
             return ControlAction(
-                target_phase=self.all_red_phase,
-                should_switch=(self.all_red_phase != state.current_phase),
+                target_phase=all_red_phase,
+                should_switch=(all_red_phase != state.current_phase),
                 phase_duration_hint=round(
                     self.all_red_time - self._transition_elapsed, 4
                 ),

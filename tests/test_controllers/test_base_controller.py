@@ -7,6 +7,8 @@ from typing import Any
 import pytest
 
 from src.controllers import (
+    DEFAULT_ALL_RED_MAP,
+    DEFAULT_INCOMING_LANES,
     BaseController,
     ControlAction,
     SignalState,
@@ -17,12 +19,17 @@ from src.controllers import (
 class StubController(BaseController):
     """Minimal concrete controller returning a caller-controlled target green phase."""
 
-    def __init__(self, config: dict[str, Any], target_phase: int = 0) -> None:
+    def __init__(
+        self,
+        config: dict[str, Any],
+        target_phase: int = 0,
+        controller_mode: str | None = None,
+    ) -> None:
         self.desired_phase = target_phase
         self.custom_reason = ""
         self.custom_debug: dict[str, float] = {}
         self.reset_calls = 0
-        super().__init__(config)
+        super().__init__(config, controller_mode=controller_mode)
 
     def _on_reset(self) -> None:
         self.reset_calls += 1
@@ -102,7 +109,12 @@ def test_config_validation_and_wrapped_or_unwrapped_dicts() -> None:
         StubController(_default_config(phases={"yellow_map": {0: 1, 2: 3, 4: 5, 6: 0}}))
 
     with pytest.raises(ValueError, match="all_red_phase"):
-        StubController(_default_config(safety={"all_red_time": 2.0}))
+        StubController(
+            {
+                "safety": {"all_red_time": 2.0},
+                "phases": {"green_phases": [0, 2], "yellow_map": {0: 1, 2: 3}},
+            }
+        )
 
 
 def test_traffic_state_from_dict_supports_both_schemas() -> None:
@@ -365,3 +377,131 @@ def test_subsecond_step_length_respects_yellow_duration() -> None:
         results.append(a.target_phase)
 
     assert results == [1, 1, 1, 1, 1, 4]
+
+
+def test_tung_w103_per_phase_all_red_map_and_real_lanes() -> None:
+    cfg = {
+        "controller": {
+            "tls_id": "J0",
+            "safety": {
+                "min_green": 10.0,
+                "max_green": 30.0,
+                "yellow_time": 3.0,
+                "all_red_time": 1.0,
+            },
+        }
+    }
+    ctrl = StubController(cfg, target_phase=2)
+    assert ctrl.all_red_map == DEFAULT_ALL_RED_MAP
+    assert ctrl.incoming_lanes == DEFAULT_INCOMING_LANES
+
+    # Phase 0 -> yellow 1 (3s) -> all-red 8 (1s) -> phase 2
+    seq = []
+    a = ctrl.select_action(_state(sim_time=10, phase=0, elapsed=10))
+    seq.append((a.target_phase, a.reason))
+    cur = a.target_phase
+    for t in range(11, 15):
+        a = ctrl.select_action(_state(sim_time=t, phase=cur, elapsed=0))
+        seq.append((a.target_phase, a.reason))
+        cur = a.target_phase
+    assert seq == [
+        (1, "controller_switch"),
+        (1, "yellow_clearance"),
+        (1, "yellow_clearance"),
+        (8, "all_red_clearance"),
+        (2, "transition_to_green"),
+    ]
+
+    # Phase 2 -> yellow 3 (3s) -> all-red 9 (1s) -> phase 4
+    ctrl.desired_phase = 4
+    seq2 = []
+    a = ctrl.select_action(_state(sim_time=25, phase=2, elapsed=10))
+    seq2.append((a.target_phase, a.reason))
+    cur = a.target_phase
+    for t in range(26, 30):
+        a = ctrl.select_action(_state(sim_time=t, phase=cur, elapsed=0))
+        seq2.append((a.target_phase, a.reason))
+        cur = a.target_phase
+    assert seq2 == [
+        (3, "controller_switch"),
+        (3, "yellow_clearance"),
+        (3, "yellow_clearance"),
+        (9, "all_red_clearance"),
+        (4, "transition_to_green"),
+    ]
+
+    q_state = _state(
+        sim_time=30,
+        phase=4,
+        elapsed=1,
+        lane_queues={
+            "N2J_0": 2,
+            "N2J_1": 3,
+            "S2J_0": 1,
+            "S2J_1": 4,
+            "N2J_2": 5,
+            "S2J_2": 2,
+        },
+    )
+    assert ctrl.get_phase_queue(q_state, 0) == 10
+    assert ctrl.get_phase_queue(q_state, 2) == 7
+
+
+def test_loc_pr2_yaml_schema_compatibility() -> None:
+    # Exact schema from branch levantranloc (PR #2): config/controller_config.yaml
+    loc_yaml = {
+        "controller": {"default": "fixed_time"},
+        "fixed_time": {
+            "cycle_length": 90,
+            "green_min": 10,
+            "green_max": 45,
+            "yellow": 3,
+            "all_red": 1,
+        },
+        "adaptive": {
+            "green_min": 10,
+            "green_max": 50,
+            "yellow": 3,
+            "all_red": 1,
+            "queue_threshold": 5,
+        },
+    }
+
+    fixed = StubController(loc_yaml)
+    assert fixed.controller_mode == "fixed_time"
+    assert fixed.min_green == 10.0
+    assert fixed.max_green == 45.0
+    assert fixed.yellow_time == 3.0
+    assert fixed.all_red_time == 1.0
+    assert fixed.all_red_map == {0: 8, 2: 9, 4: 10, 6: 11}
+    assert fixed.incoming_lanes == DEFAULT_INCOMING_LANES
+
+    adaptive = StubController(loc_yaml, controller_mode="adaptive")
+    assert adaptive.controller_mode == "adaptive"
+    assert adaptive.min_green == 10.0
+    assert adaptive.max_green == 50.0
+    assert adaptive.mode_config["queue_threshold"] == 5
+
+
+def test_all_red_map_validation_and_initial_all_red_sync() -> None:
+    with pytest.raises(ValueError, match="missing"):
+        StubController(
+            _default_config(
+                safety={"all_red_time": 1.0},
+                phases={"all_red_map": {0: 8, 2: 9, 4: 10}},
+            )
+        )
+
+    with pytest.raises(ValueError, match="collide"):
+        StubController(
+            _default_config(
+                safety={"all_red_time": 1.0},
+                phases={"all_red_map": {0: 8, 2: 9, 4: 10, 6: 1}},
+            )
+        )
+
+    ctrl = StubController(_default_config(safety={"all_red_time": 1.0}))
+    action = ctrl.select_action(_state(sim_time=0, phase=8, elapsed=0))
+    assert action.target_phase == 2
+    assert action.should_switch is True
+    assert action.reason == "transition_to_green"
