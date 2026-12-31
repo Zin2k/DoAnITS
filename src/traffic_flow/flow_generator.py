@@ -37,13 +37,13 @@ def write_routes(vehicles, output_rou_path):
 
 
 def csv_to_sumo_routes(csv_path: str, output_rou_path: str, seed: int = 42) -> str:
-    """CSV cột: time_interval_start,time_interval_end,direction,vehicle_type,count."""
+    """CSV cột: time_bin_start_s,time_bin_end_s,direction,vehicle_type,count."""
     rng = random.Random(seed)
     vehicles = []
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
         for line_no, row in enumerate(csv.DictReader(f), start=2):
-            start = float(row["time_interval_start"])
-            end = float(row["time_interval_end"])
+            start = float(row["time_bin_start_s"])
+            end = float(row["time_bin_end_s"])
             direction = row["direction"].strip().upper()
             vtype = row["vehicle_type"].strip().lower()
             count = int(row["count"])
