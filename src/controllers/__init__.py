@@ -1,5 +1,6 @@
 """Traffic signal controller interfaces and implementations."""
 
+from .adaptive_controller import VALID_STRATEGIES, AdaptiveController
 from .base_controller import (
     DEFAULT_ALL_RED_MAP,
     DEFAULT_GREEN_PHASES,
@@ -19,6 +20,7 @@ from .fixed_time_controller import (
 )
 
 __all__ = [
+    "AdaptiveController",
     "BaseController",
     "ControlAction",
     "DEFAULT_ALL_RED_MAP",
@@ -32,4 +34,5 @@ __all__ = [
     "FixedTimeController",
     "SignalState",
     "TrafficState",
+    "VALID_STRATEGIES",
 ]

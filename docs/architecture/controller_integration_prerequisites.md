@@ -36,7 +36,7 @@ Toàn bộ sản phẩm **Tuần 1 (`W1-01` → `W1-06`)** của cả 5 thành v
 | Mã CV | Nhiệm vụ | Mức độ sẵn sàng | Điều kiện đã đủ | Điều kiện còn chờ từ nhóm |
 | :--- | :--- | :---: | :--- | :--- |
 | **`W2-02`** | `src/controllers/fixed_time_controller.py` | **✅ Đã hoàn thành trên `feat/adaptive-controller`** | Đã code `FixedTimeController`, pass unit test offline & smoke-test chạy SUMO thật 200 bước qua `SumoRunner` + `sim.sumocfg` + `config/controller_config.yaml` | Chờ Vinh merge `chuthanhtung` (`W2-01`) vào `main` để chạy xác nhận thêm trên đủ 4 file `low`/`normal`/`high`/`asymmetric` |
-| **`W2-04`** | `adaptive_controller.py`, `webster_optimizer.py`, `max_pressure.py`, `objective.py` | **✅ Sẵn sàng code & chạy thử SUMO ngay** | `BaseController` + `SumoRunner.build_basic_state()` đã cung cấp đủ `lane_queues`, `lane_vehicle_counts`, `lane_waiting_times` cho cả Max-Pressure & Webster | Chờ `StateExtractor` (`W2-03` — Vinh) bổ sung `lane_arrivals` (từ detector `e1_` giúp Dynamic Webster chính xác hơn) và `outgoing_lane_queues` (cho Max-Pressure có tính hạ lưu $\beta > 0$) |
+| **`W2-04`** | `adaptive_controller.py`, `webster_optimizer.py`, `max_pressure.py`, `objective.py` | **✅ Đã hoàn thành trên `feat/adaptive-controller`** | Đã code đầy đủ 3 chiến lược (`max_pressure`, `webster`, `hybrid`) + `objective.py`, pass 46/46 pytest gồm 3 bài smoke-test chạy SUMO thật qua `SumoRunner` + fallback khi chưa có `lane_arrivals` / `outgoing_lane_queues` | Khi Vinh xong `StateExtractor` (`W2-03`) bổ sung `lane_arrivals` (`e1_`) và `outgoing_lane_queues`, thuật toán tự tận dụng ngay mà không cần sửa code |
 
 ---
 
@@ -46,12 +46,12 @@ Toàn bộ sản phẩm **Tuần 1 (`W1-01` → `W1-06`)** của cả 5 thành v
   - [x] Code `src/traffic_flow/flow_generator.py`, `src/traffic_flow/scenarios.py`.
   - [x] Sinh 5 bộ `.rou.xml` (`low`, `normal`, `high`, `asymmetric`, `camera`). *(Lưu ý nhỏ: thống nhất tên kịch bản cao điểm `high` vs `peak` với Long trước `W3-04`.)*
 - [ ] **Nguyễn Quang Vinh (`W2-03` & dọn repo nhỏ):**
-  - [ ] Merge nhánh `chuthanhtung` (`W2-01`) và `feat/adaptive-controller` (`W2-02` + `AGENTS.md`) vào `main`.
+  - [ ] Merge nhánh `chuthanhtung` (`W2-01`) và `feat/adaptive-controller` (`W2-02`, `W2-04` + `AGENTS.md`) vào `main`.
   - [ ] Code `src/simulation/state_extractor.py` & `src/simulation/env_wrapper.py` (ưu tiên xuất `lane_arrivals` từ detector `e1_` và `outgoing_lane_queues` cho 12 làn ra `J2N/J2E/J2S/J2W`).
   - [ ] *(Dọn dẹp nhỏ)* Gỡ 2 file bytecode đã lỡ commit trước `.gitignore`: `git rm --cached -r src/simulation/__pycache__`.
-- [ ] **Đào Duy Quân (`W2-02`, `W2-04` — Điều phối Tuần 2):**
-  - [x] Triển khai `src/controllers/fixed_time_controller.py` (`W2-02`) + unit tests + smoke-test trực tiếp với `SumoRunner` (32/32 pytest pass).
-  - [ ] Triển khai `src/optimization/webster_optimizer.py`, `max_pressure.py`, `objective.py` và `src/controllers/adaptive_controller.py` (`W2-04`) + unit tests + smoke-test với `SumoRunner`.
+- [x] **Đào Duy Quân (`W2-02`, `W2-04` — Điều phối Tuần 2):**
+  - [x] Triển khai `src/controllers/fixed_time_controller.py` (`W2-02`) + unit tests + smoke-test trực tiếp với `SumoRunner`.
+  - [x] Triển khai `src/optimization/webster_optimizer.py`, `max_pressure.py`, `objective.py` và `src/controllers/adaptive_controller.py` (`W2-04`) + unit tests + smoke-test với `SumoRunner` (46/46 pytest pass).
 
 > **Lưu ý môi trường Windows + SUMO:** Khi chạy `SumoRunner` trong thư mục chứa dấu tiếng Việt trên Windows, luôn truyền đường dẫn tương đối thuần ASCII (`sumo_env/configs/sim.sumocfg`) từ thư mục gốc dự án để tránh lỗi ANSI codepage của CLI `sumo.exe`.
 - [ ] **Bùi Quang Long (`W2-05`):**
